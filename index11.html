@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>定投助手</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --border: #e8e6e0;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #b0afa8;
+    --accent: #2d6a4f;
+    --accent-light: #e8f4ef;
+    --red: #c0392b;
+    --red-light: #fdf0ee;
+    --green: #1a6b3a;
+    --green-light: #edf7f1;
+    --amber: #92400e;
+    --amber-light: #fef3e2;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans SC', -apple-system, sans-serif;
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .header {
+    background: var(--accent);
+    padding: 52px 20px 24px;
+    color: white;
+  }
+
+  .header-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .header-sub {
+    font-size: 13px;
+    opacity: 0.75;
+    font-weight: 300;
+  }
+
+  .summary-strip {
+    background: var(--accent);
+    padding: 0 20px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .sum-card {
+    background: rgba(255,255,255,0.12);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+
+  .sum-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .sum-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: white;
+  }
+
+  .sum-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.55);
+    margin-top: 2px;
+  }
+
+  .content {
+    padding: 16px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+    margin-top: 4px;
+  }
+
+  .fund-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .fund-top {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .fund-top:active { background: var(--bg); }
+
+  .fund-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .fund-meta {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .fund-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--accent-light);
+    color: var(--accent);
+    margin-left: 6px;
+    vertical-align: middle;
+    font-weight: 500;
+  }
+
+  .fund-arrow {
+    width: 20px;
+    height: 20px;
+    color: var(--text3);
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+
+  .fund-card.open .fund-arrow { transform: rotate(180deg); }
+
+  .fund-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .fund-card.open .fund-body { display: block; }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 5px;
+    letter-spacing: 0.3px;
+  }
+
+  .input-group input {
+    width: 100%;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 0 8px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .input-group input:focus {
+    border-color: var(--accent);
+    background: white;
+  }
+
+  .input-group input::placeholder {
+    color: var(--text3);
+    font-size: 11px;
+  }
+
+  .fund-result {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    display: none;
+  }
+
+  .fund-result.show { display: block; }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 3px 0;
+  }
+
+  .result-row .rl { color: var(--text2); }
+  .result-row .rv {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .rv.profit { color: var(--red); }
+  .rv.loss { color: var(--green); }
+
+  .decision-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .decision-box.invest { background: var(--accent-light); color: var(--accent); }
+  .decision-box.hold { background: var(--amber-light); color: var(--amber); }
+  .decision-box.strong { background: var(--green-light); color: var(--green); }
+  .decision-box.wait { background: var(--red-light); color: var(--red); }
+
+  .calc-btn {
+    width: 100%;
+    height: 52px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 500;
+    font-family: 'Noto Sans SC', sans-serif;
+    cursor: pointer;
+    margin-top: 16px;
+    letter-spacing: 0.5px;
+    -webkit-appearance: none;
+  }
+
+  .calc-btn:active { opacity: 0.85; transform: scale(0.99); }
+
+  .hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  .date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  .date-val {
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  /* Prevent zoom on input focus iOS */
+  @media screen and (-webkit-min-device-pixel-ratio: 0) {
+    input { font-size: 16px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">定投助手</div>
+  <div class="header-sub">每日收益查看 · 定投决策参考</div>
+</div>
+
+<div class="summary-strip">
+  <div class="sum-card">
+    <div class="sum-label">总估值</div>
+    <div class="sum-val" id="s-total">--</div>
+    <div class="sum-sub">5支基金合计</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">总盈亏</div>
+    <div class="sum-val" id="s-pnl">--</div>
+    <div class="sum-sub" id="s-pct">输入数据后计算</div>
+  </div>
+</div>
+
+<div class="content">
+
+  <div class="date-bar">
+    <span>今日日期</span>
+    <span class="date-val" id="today-date"></span>
+  </div>
+
+  <div class="section-label">持仓基金</div>
+
+  <div id="fund-list"></div>
+
+  <button class="calc-btn" onclick="calcAll()">计算全部收益</button>
+  <div class="hint">数据保存在手机本地<br>下次打开自动读取，无需重新输入</div>
+
+</div>
+
+<script>
+const FUNDS = [
+  {key:'yinhua', name:'银华海外数字', fullname:'银华海外数字经济量化选股混合(QDII)C', qdii:true, amt:100},
+  {key:'yifangda', name:'易方达AI ETF', fullname:'易方达人工智能ETF联接C', qdii:false, amt:50},
+  {key:'huabao', name:'华宝纳斯达克', fullname:'华宝纳斯达克精选股票(QDII)C', qdii:true, amt:300},
+  {key:'nfbh', name:'南方宝恒', fullname:'南方宝恒混合C', qdii:false, amt:200},
+  {key:'nfat', name:'南方安泰', fullname:'南方安泰混合C', qdii:false, amt:200},
+];
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('dt_data') || '{}'); } catch(e) { return {}; }
+}
+
+function saveData(data) {
+  try { localStorage.setItem('dt_data', JSON.stringify(data)); } catch(e) {}
+}
+
+let stored = loadData();
+
+function fmt(n) {
+  return n.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function buildList() {
+  const list = document.getElementById('fund-list');
+  list.innerHTML = '';
+
+  FUNDS.forEach(f => {
+    const d = stored[f.key] || {};
+    const card = document.createElement('div');
+    card.className = 'fund-card';
+    card.id = 'card-' + f.key;
+
+    card.innerHTML = `
+      <div class="fund-top" onclick="toggle('${f.key}')">
+        <div>
+          <div class="fund-name">${f.name}<span class="fund-tag">${f.qdii ? 'QDII' : 'A股'}</span></div>
+          <div class="fund-meta">定投 ¥${f.amt}/次</div>
+        </div>
+        <svg class="fund-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div class="fund-body">
+        <div class="input-grid">
+          <div class="input-group">
+            <label>持有份额</label>
+            <input type="number" inputmode="decimal" placeholder="如 1234.56" step="0.01"
+              value="${d.shares||''}" id="sh-${f.key}"
+              oninput="autoSave('${f.key}')">
+          </div>
+          <div class="input-group">
+            <label>每份成本</label>
+            <input type="number" inputmode="decimal" placeholder="如 1.1387" step="0.0001"
+              value="${d.cost||''}" id="co-${f.key}"
+              oninput="autoSave('${f.key}')">
+          </div>
+          <div class="input-group">
+            <label>今日净值</label>
+            <input type="number" inputmode="decimal" placeholder="如 1.2090" step="0.0001"
+              value="${d.nav||''}" id="nv-${f.key}"
+              oninput="autoSave('${f.key}')">
+          </div>
+        </div>
+        <div class="fund-result" id="res-${f.key}"></div>
+      </div>
+    `;
+
+    list.appendChild(card);
+
+    if (d.shares && d.nav) {
+      calcFund(f.key, false);
+    }
+  });
+}
+
+function toggle(key) {
+  const card = document.getElementById('card-' + key);
+  card.classList.toggle('open');
+}
+
+function autoSave(key) {
+  if (!stored[key]) stored[key] = {};
+  stored[key].shares = document.getElementById('sh-' + key).value;
+  stored[key].cost = document.getElementById('co-' + key).value;
+  stored[key].nav = document.getElementById('nv-' + key).value;
+  saveData(stored);
+}
+
+function calcFund(key, open) {
+  const f = FUNDS.find(x => x.key === key);
+  const sh = parseFloat(document.getElementById('sh-' + key).value);
+  const cost = parseFloat(document.getElementById('co-' + key).value);
+  const nav = parseFloat(document.getElementById('nv-' + key).value);
+  const res = document.getElementById('res-' + key);
+
+  if (!sh || !nav) { res.className = 'fund-result'; return; }
+
+  const curVal = sh * nav;
+  const totalCost = cost ? sh * cost : null;
+  const pnl = totalCost ? curVal - totalCost : null;
+  const pct = (pnl !== null && totalCost) ? (pnl / totalCost * 100) : null;
+
+  let decisionHtml = '';
+  if (cost) {
+    const diff = ((nav - cost) / cost * 100);
+    let cls, text;
+    if (diff < -5) {
+      cls = 'strong';
+      text = `强烈建议定投 — 当前净值低于成本 ${Math.abs(diff).toFixed(1)}%，加仓好时机`;
+    } else if (diff < 0) {
+      cls = 'invest';
+      text = `建议定投 — 净值低于成本 ${Math.abs(diff).toFixed(1)}%`;
+    } else if (diff < 5) {
+      cls = 'hold';
+      text = `正常定投 — 净值高于成本 ${diff.toFixed(1)}%`;
+    } else {
+      cls = 'wait';
+      text = `暂缓定投 — 净值高于成本 ${diff.toFixed(1)}%，等回调`;
+    }
+    decisionHtml = `<div class="decision-box ${cls}">${text}</div>`;
+  }
+
+  res.className = 'fund-result show';
+  res.innerHTML = `
+    <div class="result-row"><span class="rl">当前估值</span><span class="rv">¥${fmt(curVal)}</span></div>
+    ${totalCost ? `<div class="result-row"><span class="rl">持仓成本</span><span class="rv">¥${fmt(totalCost)}</span></div>` : ''}
+    ${pnl !== null ? `<div class="result-row"><span class="rl">浮动盈亏</span><span class="rv ${pnl >= 0 ? 'profit' : 'loss'}">${pnl >= 0 ? '+' : ''}¥${fmt(Math.abs(pnl))} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span></div>` : ''}
+    ${decisionHtml}
+  `;
+
+  if (open) {
+    document.getElementById('card-' + key).classList.add('open');
+  }
+}
+
+function calcAll() {
+  FUNDS.forEach(f => calcFund(f.key, true));
+  updateSummary();
+}
+
+function updateSummary() {
+  let tv = 0, tc = 0, canV = false, canC = false;
+  FUNDS.forEach(f => {
+    const sh = parseFloat(document.getElementById('sh-' + f.key).value);
+    const cost = parseFloat(document.getElementById('co-' + f.key).value);
+    const nav = parseFloat(document.getElementById('nv-' + f.key).value);
+    if (sh && nav) { tv += sh * nav; canV = true; }
+    if (sh && cost) { tc += sh * cost; canC = true; }
+  });
+
+  if (canV) {
+    document.getElementById('s-total').textContent = '¥' + Math.round(tv).toLocaleString('zh-CN');
+    if (canC) {
+      const pnl = tv - tc;
+      const pct = (pnl / tc * 100);
+      const el = document.getElementById('s-pnl');
+      el.textContent = (pnl >= 0 ? '+' : '') + '¥' + Math.abs(Math.round(pnl)).toLocaleString('zh-CN');
+      document.getElementById('s-pct').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+    }
+  }
+}
+
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('zh-CN', {
+  year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'
+});
+
+buildList();
+updateSummary();
+</script>
+</body>
+</html>
