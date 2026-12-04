@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>存钱罐 Widget 预览</title>
+<style>
+  :root {
+    --pink: #ffb3c7;
+    --pink-deep: #ff8fab;
+    --cream: #fff6ec;
+    --ink: #5a3a44;
+    --muted: #b08a95;
+    --gold: #ffc94a;
+    --gold-deep: #f0a81c;
+    --mint: #7fd8be;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Nunito", "PingFang SC", "Noto Sans SC", sans-serif;
+    /* Fake phone wallpaper */
+    background: linear-gradient(160deg, #c9d6ff 0%, #e2e2ff 45%, #ffd6e8 100%);
+    min-height: 100vh;
+    padding: 28px 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 22px;
+  }
+  .label { font-size: 12px; color: #6b6b8a; align-self: flex-start; margin-left: calc(50% - 170px); }
+  .widget {
+    background: var(--cream);
+    border-radius: 28px;
+    box-shadow: 0 10px 30px rgba(120, 80, 120, .18), inset 0 -4px 0 rgba(255, 179, 199, .35);
+    position: relative; overflow: hidden;
+  }
+  .w2 { width: 164px; height: 164px; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+  .w4 { width: 340px; height: 164px; padding: 14px 18px 14px 8px; display: flex; align-items: center; gap: 6px; }
+  .pig { width: 112px; height: 100px; overflow: visible; }
+  .w2 .pig { width: 96px; height: 84px; }
+  .total { font-size: 24px; font-weight: 800; color: var(--ink); letter-spacing: -.5px; line-height: 1; }
+  .w2 .total { font-size: 21px; margin-top: 4px; }
+  .cap { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .info { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .rows { display: flex; gap: 8px; margin-top: 4px; }
+  .pill { flex: 1; background: #fff; border-radius: 14px; padding: 6px 9px; }
+  .pill .k { font-size: 10px; color: var(--muted); font-weight: 700; }
+  .pill .v { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .today {
+    align-self: flex-start;
+    background: var(--mint); color: #fff; font-weight: 800; font-size: 11px;
+    padding: 3px 9px; border-radius: 99px;
+  }
+  .bump { animation: bump .5s ease; }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.12); color: var(--gold-deep); } 100% { transform: scale(1); } }
+
+  /* Coin drop: falls into the slot, pig squishes */
+  .coin { animation: drop .7s cubic-bezier(.5, 0, .9, .5) forwards; }
+  @keyframes drop { 0% { transform: translateY(-70px); opacity: 0; } 15% { opacity: 1; } 85% { transform: translateY(14px); opacity: 1; } 100% { transform: translateY(22px); opacity: 0; } }
+  .squish { animation: squish .45s ease .6s; transform-origin: 50% 90%; transform-box: fill-box; }
+  @keyframes squish { 0%,100% { transform: scale(1, 1); } 40% { transform: scale(1.08, .9); } 70% { transform: scale(.97, 1.04); } }
+  .sparkle { animation: spark .6s ease-out .65s forwards; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  @keyframes spark { 0% { opacity: 0; transform: scale(.2); } 50% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+
+  button {
+    border: 0; border-radius: 99px; padding: 12px 22px; font: inherit; font-weight: 800;
+    background: var(--pink-deep); color: #fff; box-shadow: 0 6px 0 #e06b8b; cursor: pointer;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 3px 0 #e06b8b; }
+  .note { font-size: 12px; color: #6b6b8a; text-align: center; max-width: 340px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="label">4×2 Widget</div>
+<div class="widget w4">
+  <svg class="pig" id="pig4" viewBox="0 0 120 108"></svg>
+  <div class="info">
+    <span class="today" id="today4">今日 +0 单</span>
+    <div class="cap">wendyspicks 总佣金</div>
+    <div class="total" id="total4">$0.00</div>
+    <div class="rows">
+      <div class="pill"><div class="k">机构</div><div class="v" id="agency">$0.00</div></div>
+      <div class="pill"><div class="k">个人</div><div class="v" id="personal">$0.00</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="label">2×2 Widget</div>
+<div class="widget w2">
+  <svg class="pig" id="pig2" viewBox="0 0 120 108"></svg>
+  <div class="total" id="total2">$0.00</div>
+  <div class="cap" id="today2">今日 +0 单</div>
+</div>
+
+<button id="sim">模拟出一单</button>
+<div class="note">示例数字，不是真实数据。真实版本从 Earnings 页读取机构 + 个人佣金，每出一单掉一个金币，数字往上涨。</div>
+
+<script>
+// Cute round piggy, drawn once. Only the coin and numbers animate.
+const PIG = `
+  <defs>
+    <radialGradient id="body" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#ffd0dc"/><stop offset="1" stop-color="#ff9fb8"/>
+    </radialGradient>
+    <radialGradient id="coinG" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#ffe38a"/><stop offset="1" stop-color="#f0a81c"/>
+    </radialGradient>
+  </defs>
+  <g class="body">
+    <ellipse cx="60" cy="100" rx="40" ry="5" fill="#000" opacity=".08"/>
+    <rect x="30" y="80" width="14" height="18" rx="7" fill="#ff9fb8"/>
+    <rect x="76" y="80" width="14" height="18" rx="7" fill="#ff9fb8"/>
+    <path d="M104 60 q10 -4 8 6 q-2 8 -8 2" stroke="#ff8fab" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="60" cy="62" rx="46" ry="36" fill="url(#body)"/>
+    <path d="M30 34 Q26 14 44 26 Z" fill="#ff9fb8" stroke="#ff9fb8" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M90 34 Q94 14 76 26 Z" fill="#ff9fb8" stroke="#ff9fb8" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="48" y="27" width="24" height="5" rx="2.5" fill="#d9657f"/>
+    <ellipse cx="44" cy="44" rx="12" ry="7" fill="#fff" opacity=".35"/>
+    <path d="M36 56 q5 -6 10 0" stroke="#5a3a44" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M74 56 q5 -6 10 0" stroke="#5a3a44" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="32" cy="66" rx="6" ry="4" fill="#ff7a9c" opacity=".55"/>
+    <ellipse cx="88" cy="66" rx="6" ry="4" fill="#ff7a9c" opacity=".55"/>
+    <ellipse cx="60" cy="70" rx="13" ry="10" fill="#ff8fab"/>
+    <ellipse cx="55" cy="70" rx="2.6" ry="3.6" fill="#c2506c"/>
+    <ellipse cx="65" cy="70" rx="2.6" ry="3.6" fill="#c2506c"/>
+  </g>
+  <g class="coinWrap"></g>
+  <g class="sparks"></g>
+`;
+const COIN = `<g class="coin"><circle cx="60" cy="14" r="11" fill="url(#coinG)" stroke="#e29a10" stroke-width="2"/>
+  <text x="60" y="18.5" font-size="12" font-weight="900" text-anchor="middle" fill="#fff">$</text></g>`;
+const SPARKS = `<g class="sparkle"><path d="M60 14 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" fill="#ffc94a"/>
+  <path d="M84 20 l1.4 4 4 1.4 -4 1.4 -1.4 4 -1.4 -4 -4 -1.4 4 -1.4 z" fill="#ffc94a"/>
+  <path d="M38 18 l1.2 3.4 3.4 1.2 -3.4 1.2 -1.2 3.4 -1.2 -3.4 -3.4 -1.2 3.4 -1.2 z" fill="#ffc94a"/></g>`;
+['pig4', 'pig2'].forEach(id => { document.getElementById(id).innerHTML = PIG; });
+
+// Sample numbers for the preview only
+const state = { agency: 1284.5, personal: 642.3, orders: 0 };
+const fmt = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function countUp(el, from, to) {
+  const t0 = performance.now(), dur = 700;
+  function step(t) {
+    const p = Math.min(1, (t - t0) / dur);
+    el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function render(prev) {
+  const before = prev ? prev.agency + prev.personal : state.agency + state.personal;
+  const after = state.agency + state.personal;
+  ['total4', 'total2'].forEach(id => countUp(document.getElementById(id), before, after));
+  countUp(document.getElementById('agency'), prev ? prev.agency : state.agency, state.agency);
+  countUp(document.getElementById('personal'), prev ? prev.personal : state.personal, state.personal);
+  document.getElementById('today4').textContent = '今日 +' + state.orders + ' 单';
+  document.getElementById('today2').textContent = '今日 +' + state.orders + ' 单';
+}
+function dropCoin() {
+  ['pig4', 'pig2'].forEach(id => {
+    const svg = document.getElementById(id);
+    const body = svg.querySelector('.body');
+    svg.querySelector('.coinWrap').innerHTML = COIN;
+    svg.querySelector('.sparks').innerHTML = SPARKS;
+    body.classList.remove('squish'); void body.getBoundingClientRect(); body.classList.add('squish');
+  });
+}
+function newOrder() {
+  const prev = { ...state };
+  // Sample split: agency and personal commission on one order
+  state.agency += +(3 + Math.random() * 6).toFixed(2);
+  state.personal += +(1 + Math.random() * 4).toFixed(2);
+  state.orders += 1;
+  dropCoin();
+  setTimeout(() => render(prev), 650);
+}
+document.getElementById('sim').addEventListener('click', newOrder);
+render();
+</script>
+</body>
+</html>
