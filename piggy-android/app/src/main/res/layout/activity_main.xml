@@ -138,7 +138,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:lineSpacingExtra="4dp"
-            android:text="每 30 分钟自动同步一次。表格第一行写：总佣金, 今日单数（比如 1938.10, 12）。\n加 widget：长按桌面 → 小组件 → 找「存钱罐」→ 拖到桌面，可以拉成 2×2 或 4×2。"
+            android:text="每 30 分钟自动同步一次。表格按天一行：日期, 订单, GMV, 达人, 机构, 总收入。总佣金 = 总收入加总，今日单数 = 今天那一行的订单。\n加 widget：长按桌面 → 小组件 → 找「存钱罐」→ 拖到桌面，可以拉成 2×2 或 4×2。"
             android:textColor="@color/muted"
             android:textSize="12sp" />
     </LinearLayout>

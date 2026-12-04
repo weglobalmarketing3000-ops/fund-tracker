@@ -45,10 +45,26 @@ class Store(ctx: Context) {
                 (if (gid != null) "&gid=$gid" else "")
         }
 
-        /** First row whose first cell is a number: total commission, orders today. */
-        fun parse(csv: String): Reading? {
-            for (line in csv.lineSequence()) {
-                val cells = splitCsv(line)
+        /**
+         * Daily table (header has 日期 / 订单 / 总收入): total = sum of 总收入,
+         * orders today = 订单 on today's M/d row.
+         * Fallback: first numeric row = total commission, orders today.
+         */
+        fun parse(csv: String, today: String = todayKey()): Reading? {
+            val rows = csv.lineSequence().filter { it.isNotBlank() }.map { splitCsv(it) }.toList()
+            val header = rows.indexOfFirst { r -> r.any { it.trim() == "总收入" } }
+            if (header >= 0) {
+                val h = rows[header].map { it.trim() }
+                val iDate = h.indexOf("日期"); val iOrders = h.indexOf("订单"); val iTotal = h.indexOf("总收入")
+                var total = 0.0; var ordersToday = 0
+                for (r in rows.drop(header + 1)) {
+                    total += r.getOrNull(iTotal)?.let { num(it) } ?: 0.0
+                    if (iDate >= 0 && sameDay(r.getOrNull(iDate), today))
+                        ordersToday = r.getOrNull(iOrders)?.let { num(it)?.toInt() } ?: 0
+                }
+                return Reading(total, ordersToday)
+            }
+            for (cells in rows) {
                 val total = cells.getOrNull(0)?.let { num(it) } ?: continue
                 val orders = cells.getOrNull(1)?.let { num(it)?.toInt() } ?: 0
                 return Reading(total, orders)
@@ -56,7 +72,20 @@ class Store(ctx: Context) {
             return null
         }
 
-        private fun num(s: String): Double? = s.replace("$", "").replace(",", "").trim().toDoubleOrNull()
+        fun todayKey(): String {
+            val c = Calendar.getInstance()
+            return "${c.get(Calendar.MONTH) + 1}/${c.get(Calendar.DAY_OF_MONTH)}"
+        }
+
+        /** Matches "12/4", "12/04", "2026/12/4", "2026-12-04". */
+        private fun sameDay(cell: String?, today: String): Boolean {
+            val parts = cell?.trim()?.split('/', '-')?.mapNotNull { it.trim().toIntOrNull() } ?: return false
+            if (parts.size < 2) return false
+            val (m, d) = if (parts.size >= 3) parts[parts.size - 2] to parts[parts.size - 1] else parts[0] to parts[1]
+            return "$m/$d" == today
+        }
+
+        private fun num(s: String): Double? = s.replace("$", "").replace(",", "").replace("–", "").trim().toDoubleOrNull()
 
         private fun splitCsv(line: String): List<String> {
             val out = mutableListOf<String>(); val sb = StringBuilder(); var q = false
