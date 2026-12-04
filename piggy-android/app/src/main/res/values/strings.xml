@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">存钱罐</string>
+    <string name="widget_name">wendyspicks 存钱罐</string>
+    <string name="widget_desc">总佣金，每出一单掉一个金币</string>
+</resources>

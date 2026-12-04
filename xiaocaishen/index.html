@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小财神">
+<meta name="theme-color" content="#9e1b1b">
+<title>小财神</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root {
+    --red-1: #c62828;
+    --red-2: #7f1010;
+    --gold: #f4c542;
+    --gold-deep: #d79b1c;
+    --cream: #fff8e7;
+    --ink: #3a1d0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    /* Static background: no animation here, so the page never flickers */
+    background: radial-gradient(120% 80% at 50% 30%, var(--red-1) 0%, var(--red-2) 75%);
+    color: var(--cream);
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; }
+  .date { font-size: 13px; opacity: .8; }
+  .title { font-size: 22px; font-weight: 700; letter-spacing: 1px; color: var(--gold); }
+  .luck {
+    margin-top: 12px;
+    background: rgba(0,0,0,.18);
+    border: 1px solid rgba(244,197,66,.35);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px;
+  }
+  .luck b { color: var(--gold); font-size: 16px; letter-spacing: 2px; }
+  .stage { flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding-top: 12px; }
+  .stage svg.scene { width: 100%; max-width: 440px; flex: 1; min-height: 0; }
+  .bubble {
+    position: relative; flex-shrink: 0;
+    width: min(92%, 360px);
+    background: var(--cream); color: var(--ink);
+    border: 2px solid var(--gold-deep);
+    border-radius: 18px;
+    padding: 12px 16px;
+    font-size: 17px; font-weight: 600; line-height: 1.45; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    transition: opacity .3s;
+  }
+  .bubble::after {
+    content: ""; position: absolute; bottom: -10px; left: 50%; margin-left: -9px;
+    border: 9px solid transparent; border-top-color: var(--gold-deep); border-bottom: 0;
+  }
+  .bubble small { display: block; font-size: 12px; font-weight: 400; opacity: .6; margin-top: 4px; }
+  .bubble.fade { opacity: 0; }
+  .status {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+  }
+  .chip {
+    background: rgba(0,0,0,.18); border-radius: 12px; padding: 10px 12px; font-size: 12px; opacity: .95;
+  }
+  .chip .v { font-size: 15px; font-weight: 700; color: var(--gold); margin-top: 2px; }
+  .chip.hot { background: rgba(244,197,66,.2); border: 1px solid var(--gold); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: 0; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700;
+    font-family: inherit; cursor: pointer;
+  }
+  .primary { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: var(--red-2); }
+  .ghost { background: rgba(255,255,255,.12); color: var(--cream); }
+  button:active { transform: scale(.97); }
+
+  /* Character motion: small, slow, and only on the characters */
+  @keyframes wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-18deg); } }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes drift { 0% { transform: translateY(-20px); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(330px); opacity: 0; } }
+  @keyframes pop { 0% { transform: translate(0,0) scale(.6); opacity: 1; } 100% { transform: translate(var(--dx), -120px) scale(1); opacity: 0; } }
+  .paw { transform-origin: 74px 282px; animation: wave 1.6s ease-in-out infinite; }
+  .god { animation: bob 3.2s ease-in-out infinite; transform-box: view-box; }
+  .bill { animation: drift 9s linear infinite; }
+  .bill.b2 { animation-delay: 3s; }
+  .bill.b3 { animation-delay: 6s; }
+  .burst { position: absolute; font-size: 26px; pointer-events: none; animation: pop .9s ease-out forwards; }
+  @media (prefers-reduced-motion: reduce) {
+    .paw, .god, .bill { animation: none; }
+    .bill { opacity: 0; }
+  }
+
+  .toast {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 70px); transform: translateX(-50%);
+    background: rgba(0,0,0,.75); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 13px;
+    opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+  .install {
+    display: none; margin-top: 10px; font-size: 12px; text-align: center; opacity: .75; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div>
+      <div class="title">小财神</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="date" id="clock"></div>
+  </div>
+
+  <div class="luck">
+    <span>今日运势</span>
+    <b id="luck">--</b>
+    <span id="luckTip"></span>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="bubble" id="bubble">财神到，好运到<small>点我换一句</small></div>
+    <svg class="scene" viewBox="0 40 400 345" preserveAspectRatio="xMidYMid meet" aria-label="财神和招财猫">
+      <!-- falling bills -->
+      <g class="bill"><rect x="60" y="70" width="34" height="18" rx="3" fill="#4caf50"/><text x="77" y="83" font-size="12" text-anchor="middle" fill="#e8f5e9">$</text></g>
+      <g class="bill b2"><rect x="300" y="60" width="34" height="18" rx="3" fill="#43a047"/><text x="317" y="73" font-size="12" text-anchor="middle" fill="#e8f5e9">$</text></g>
+      <g class="bill b3"><rect x="190" y="50" width="34" height="18" rx="3" fill="#4caf50"/><text x="207" y="63" font-size="12" text-anchor="middle" fill="#e8f5e9">$</text></g>
+
+      <!-- ground glow -->
+      <ellipse cx="200" cy="372" rx="170" ry="18" fill="#000" opacity=".18"/>
+
+      <!-- ===== Fortune god ===== -->
+      <g class="god" id="god">
+        <!-- robe -->
+        <path d="M190 250 Q200 210 255 205 L305 205 Q360 210 370 250 L378 365 L182 365 Z" fill="#d32f2f"/>
+        <path d="M250 205 L280 260 L310 205 Z" fill="#f4c542"/>
+        <rect x="200" y="300" width="160" height="16" rx="6" fill="#f4c542"/>
+        <circle cx="280" cy="308" r="10" fill="#26a69a" stroke="#f4c542" stroke-width="3"/>
+        <!-- ingot -->
+        <g>
+          <path d="M238 318 Q280 350 322 318 L314 342 Q280 356 246 342 Z" fill="#f4c542" stroke="#d79b1c" stroke-width="2"/>
+          <ellipse cx="280" cy="318" rx="20" ry="10" fill="#ffd95a" stroke="#d79b1c" stroke-width="2"/>
+        </g>
+        <!-- hands -->
+        <circle cx="236" cy="320" r="12" fill="#ffd8b5"/>
+        <circle cx="324" cy="320" r="12" fill="#ffd8b5"/>
+        <!-- head -->
+        <circle cx="280" cy="160" r="52" fill="#ffd8b5"/>
+        <circle cx="248" cy="175" r="9" fill="#ff9e9e" opacity=".6"/>
+        <circle cx="312" cy="175" r="9" fill="#ff9e9e" opacity=".6"/>
+        <!-- eyes -->
+        <ellipse cx="262" cy="155" rx="6" ry="7" fill="#2b1a10"/>
+        <ellipse cx="298" cy="155" rx="6" ry="7" fill="#2b1a10"/>
+        <circle cx="264" cy="153" r="2" fill="#fff"/>
+        <circle cx="300" cy="153" r="2" fill="#fff"/>
+        <path d="M252 141 Q262 135 272 141" stroke="#2b1a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M288 141 Q298 135 308 141" stroke="#2b1a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- mustache + smile + beard -->
+        <path d="M280 178 Q262 168 246 182 Q262 180 280 186 Q298 180 314 182 Q298 168 280 178 Z" fill="#2b1a10"/>
+        <path d="M266 190 Q280 202 294 190" stroke="#8a2a1a" stroke-width="3" fill="#b23a2a"/>
+        <path d="M270 204 Q280 228 290 204 Z" fill="#2b1a10"/>
+        <!-- hat -->
+        <path d="M222 128 Q228 82 280 78 Q332 82 338 128 Z" fill="#d32f2f"/>
+        <rect x="218" y="118" width="124" height="18" rx="8" fill="#f4c542"/>
+        <circle cx="280" cy="112" r="9" fill="#26a69a" stroke="#f4c542" stroke-width="3"/>
+        <path d="M262 80 L280 62 L298 80 Z" fill="#f4c542"/>
+        <ellipse cx="208" cy="126" rx="16" ry="7" fill="#b71c1c"/>
+        <ellipse cx="352" cy="126" rx="16" ry="7" fill="#b71c1c"/>
+      </g>
+
+      <!-- ===== Lucky cat ===== -->
+      <g id="cat" style="cursor:pointer">
+        <!-- body -->
+        <ellipse cx="115" cy="320" rx="62" ry="50" fill="#ffffff"/>
+        <!-- head -->
+        <circle cx="115" cy="250" r="50" fill="#ffffff"/>
+        <path d="M74 222 L80 186 L104 210 Z" fill="#ffffff"/>
+        <path d="M156 222 L150 186 L126 210 Z" fill="#ffffff"/>
+        <path d="M82 214 L85 196 L98 208 Z" fill="#ffc1cc"/>
+        <path d="M148 214 L145 196 L132 208 Z" fill="#ffc1cc"/>
+        <!-- face -->
+        <path d="M92 248 Q100 240 108 248" stroke="#2b1a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M122 248 Q130 240 138 248" stroke="#2b1a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="90" cy="262" r="8" fill="#ffc1cc" opacity=".8"/>
+        <circle cx="140" cy="262" r="8" fill="#ffc1cc" opacity=".8"/>
+        <path d="M110 260 L120 260 L115 266 Z" fill="#ff8fa3"/>
+        <path d="M107 270 Q115 276 123 270" stroke="#2b1a10" stroke-width="2" fill="none"/>
+        <!-- collar + coin -->
+        <path d="M76 288 Q115 304 154 288 L154 298 Q115 314 76 298 Z" fill="#d32f2f"/>
+        <ellipse cx="115" cy="325" rx="19" ry="24" fill="#f4c542" stroke="#d79b1c" stroke-width="3"/>
+        <ellipse cx="115" cy="325" rx="12" ry="17" fill="#d32f2f"/>
+        <text x="115" y="321" font-size="10" text-anchor="middle" fill="#f4c542" font-weight="700">招</text>
+        <text x="115" y="335" font-size="10" text-anchor="middle" fill="#f4c542" font-weight="700">财</text>
+        <!-- resting paw -->
+        <ellipse cx="148" cy="345" rx="14" ry="11" fill="#ffffff" stroke="#f0e6e6"/>
+        <!-- waving paw -->
+        <g class="paw">
+          <path d="M74 282 Q44 262 40 222" stroke="#ffffff" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <circle cx="40" cy="214" r="16" fill="#ffffff" stroke="#f0e6e6" stroke-width="2"/>
+          <circle cx="40" cy="217" r="6" fill="#ffc1cc"/>
+          <circle cx="32" cy="207" r="3" fill="#ffc1cc"/>
+          <circle cx="40" cy="203" r="3" fill="#ffc1cc"/>
+          <circle cx="48" cy="207" r="3" fill="#ffc1cc"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="status">
+    <div class="chip" id="peakChip"><div>现在时段</div><div class="v" id="peakNow">--</div></div>
+    <div class="chip"><div>下个爆单高峰</div><div class="v" id="peakNext">--</div></div>
+  </div>
+  <div class="btns">
+    <button class="ghost" id="nextBtn">换一句</button>
+    <button class="primary" id="luckBtn">摸猫招财</button>
+  </div>
+  <div class="install" id="install">iPhone：Safari 底部分享按钮 → 添加到主屏幕<br>安卓：Chrome 右上角菜单 → 安装应用 / 添加到主屏幕</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Content: edit these lists to change what 小财神 says =====
+const LINES = [
+  '下午最容易爆单，猫猜的喵',
+  '今天多发一条视频，GMV 就多一分机会',
+  '样品寄出去，订单才会回来',
+  '达人回复慢不是拒绝，是在等你第二次跟进',
+  '一个爆款视频，顶十个普通视频',
+  '直播前 10 分钟，决定今晚的成交',
+  '先把高佣金挂上，达人自然会来',
+  '数据不会骗人，看完再决定加不加投',
+  '复盘昨天，比焦虑明天更有用',
+  '老达人复投，比找新达人省一半力气',
+  '标题前三秒抓住人，后面才有转化',
+  '今天谈下一个品牌，这周就不亏',
+];
+const PEAK_LINES = {
+  noon:  ['午休刷手机的人最多，现在发视频正好', '中午高峰来了，盯一下直播间'],
+  after: ['下午最容易爆单，猫猜的喵', '下午茶时间，下单的手最痒'],
+  night: ['晚间黄金档，直播冲一波', '睡前刷 TikTok 的人最舍得花钱'],
+  late:  ['夜深了，明天的爆款今晚先剪好', '早点休息，钱明天接着来'],
+  morning: ['早上回完达人消息，一天都顺', '早起的财神有单接'],
+};
+// Peak windows in local time (24h). Adjust to the market you sell into.
+const PEAKS = [
+  { key: 'noon',  name: '午间高峰', start: 12, end: 14 },
+  { key: 'after', name: '下午爆单', start: 15, end: 18 },
+  { key: 'night', name: '晚间黄金档', start: 19, end: 23 },
+];
+const LUCK = [
+  ['大吉', '宜：谈品牌'], ['大吉', '宜：开直播'], ['中吉', '宜：寄样品'],
+  ['中吉', '宜：发视频'], ['小吉', '宜：跟进达人'], ['小吉', '宜：做复盘'],
+];
+
+// ===== Helpers =====
+const $ = id => document.getElementById(id);
+function store(key, val) {
+  try {
+    if (val === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, val);
+  } catch (e) { return null; }
+}
+function dayKey(d = new Date()) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function currentPeriod(h) {
+  const p = PEAKS.find(p => h >= p.start && h < p.end);
+  if (p) return p;
+  if (h >= 23 || h < 6) return { key: 'late', name: '夜间休息' };
+  if (h < 12) return { key: 'morning', name: '上午准备' };
+  return { key: null, name: '平稳时段' };
+}
+function nextPeak(now) {
+  const h = now.getHours() + now.getMinutes() / 60;
+  const p = PEAKS.find(p => p.start > h) || PEAKS[0];
+  const label = String(p.start).padStart(2, '0') + ':00';
+  return (p.start > h ? '' : '明天 ') + label + ' ' + p.name;
+}
+
+// ===== Rendering =====
+let lastLine = -1;
+function pickLine() {
+  const period = currentPeriod(new Date().getHours());
+  const pool = (PEAK_LINES[period.key] || []).concat(LINES);
+  let i;
+  do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === lastLine);
+  lastLine = i;
+  return pool[i];
+}
+function showLine(text) {
+  const b = $('bubble');
+  b.classList.add('fade');
+  setTimeout(() => { b.innerHTML = text + '<small>点我换一句</small>'; b.classList.remove('fade'); }, 250);
+}
+function renderTime() {
+  const now = new Date();
+  $('date').textContent = now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' });
+  $('clock').textContent = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  const period = currentPeriod(now.getHours());
+  $('peakNow').textContent = period.name;
+  $('peakChip').classList.toggle('hot', PEAKS.some(p => p.key === period.key));
+  $('peakNext').textContent = nextPeak(now);
+}
+function renderLuck() {
+  // Same fortune all day, changes at midnight
+  const [lvl, tip] = LUCK[hash(dayKey()) % LUCK.length];
+  $('luck').textContent = lvl;
+  $('luckTip').textContent = tip;
+}
+
+// Coin burst when the cat is petted
+function burst() {
+  const stage = $('stage');
+  const rect = stage.getBoundingClientRect();
+  const icons = ['🪙', '💰', '✨', '🧧'];
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('span');
+    s.className = 'burst';
+    s.textContent = icons[i % icons.length];
+    s.style.left = (rect.width * 0.28 + Math.random() * 40) + 'px';
+    s.style.top = (rect.height * 0.6) + 'px';
+    s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+    s.style.animationDelay = (i * 40) + 'ms';
+    stage.appendChild(s);
+    setTimeout(() => s.remove(), 1200);
+  }
+  if (navigator.vibrate) navigator.vibrate(30);
+  const n = (parseInt(store('pets_' + dayKey()) || '0', 10)) + 1;
+  store('pets_' + dayKey(), String(n));
+  toast(n === 1 ? '今天第一次摸猫，开门红！' : '今天已招财 ' + n + ' 次');
+}
+
+// ===== Wire up =====
+$('bubble').addEventListener('click', () => showLine(pickLine()));
+$('nextBtn').addEventListener('click', () => showLine(pickLine()));
+$('luckBtn').addEventListener('click', burst);
+$('cat').addEventListener('click', burst);
+
+renderLuck();
+renderTime();
+showLine(pickLine());
+// Only text updates on a timer. The background and characters are never redrawn.
+setInterval(renderTime, 30 * 1000);
+setInterval(() => { if (!document.hidden) showLine(pickLine()); }, 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { renderLuck(); renderTime(); }
+});
+
+// Install hint when opened in a normal browser tab
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!standalone) $('install').style.display = 'block';
+
+// Offline support
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

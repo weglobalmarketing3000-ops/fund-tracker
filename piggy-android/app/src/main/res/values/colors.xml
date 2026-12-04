@@ -1,0 +1,9 @@
+<resources>
+    <color name="cream">#FFF6EC</color>
+    <color name="ink">#5A3A44</color>
+    <color name="muted">#B08A95</color>
+    <color name="pink">#FF8FAB</color>
+    <color name="pink_dark">#E06B8B</color>
+    <color name="mint">#7FD8BE</color>
+    <color name="bg">#FFE9F0</color>
+</resources>
