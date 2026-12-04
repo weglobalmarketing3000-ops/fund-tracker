@@ -81,7 +81,8 @@ class Store(ctx: Context) {
         private fun sameDay(cell: String?, today: String): Boolean {
             val parts = cell?.trim()?.split('/', '-')?.mapNotNull { it.trim().toIntOrNull() } ?: return false
             if (parts.size < 2) return false
-            val (m, d) = if (parts.size >= 3) parts[parts.size - 2] to parts[parts.size - 1] else parts[0] to parts[1]
+            // Y/M/D when the first part is a year, otherwise M/D or M/D/Y
+            val (m, d) = if (parts.size >= 3 && parts[0] > 31) parts[1] to parts[2] else parts[0] to parts[1]
             return "$m/$d" == today
         }
 

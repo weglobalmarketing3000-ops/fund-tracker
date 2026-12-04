@@ -17,6 +17,12 @@ class StoreTest {
         assertEquals(12, r.ordersToday)
     }
 
+    @Test fun fullDatesFromSheets() {
+        val t = "日期,订单,GMV,达人,机构,总收入\n12/4/2026,9,1,1,1,10\n2026-12-03,5,1,1,1,5"
+        assertEquals(9, Store.parse(t, today = "12/4")!!.ordersToday)
+        assertEquals(5, Store.parse(t, today = "12/3")!!.ordersToday)
+    }
+
     @Test fun noRowForTodayMeansZero() {
         assertEquals(0, Store.parse(table, today = "12/5")!!.ordersToday)
     }
